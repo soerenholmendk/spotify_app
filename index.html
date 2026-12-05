@@ -44,6 +44,7 @@
       <nav class="tabs" role="tablist">
         <button class="tab" role="tab" data-tab="player" id="tabbtn-player">Now Playing</button>
         <button class="tab" role="tab" data-tab="playlists" id="tabbtn-playlists">Playlists</button>
+        <button class="tab" role="tab" data-tab="artists" id="tabbtn-artists">Artists</button>
       </nav>
       <div class="user">
         <img id="user-img" class="avatar" alt="" hidden>
@@ -193,6 +194,29 @@
             </table>
           </div>
         </div>
+      </section>
+
+      <!-- ---------- Artists ---------- -->
+      <section id="tab-artists" class="tab-panel" role="tabpanel" hidden>
+        <div class="toolbar">
+          <input id="ar-query" type="search" placeholder="Artist name, e.g. Kim Larsen" aria-label="Artist name" autocomplete="off">
+          <button id="ar-search" class="btn btn-primary">Search</button>
+          <span class="spacer"></span>
+          <div id="ar-groups" class="ar-groups"></div>
+          <label class="check small"><input id="ar-dedupe" type="checkbox" checked> Hide duplicate editions</label>
+        </div>
+        <div id="ar-results" class="ar-results"></div>
+
+        <div id="ar-header" class="ar-header" hidden>
+          <img id="ar-img" class="ar-img" alt="">
+          <div>
+            <h2 id="ar-name"></h2>
+            <div id="ar-count" class="muted small"></div>
+          </div>
+          <span class="spacer"></span>
+          <a id="ar-open" class="btn" target="_blank" rel="noopener">Open in Spotify ↗</a>
+        </div>
+        <div id="ar-grid" class="album-grid"></div>
       </section>
     </main>
 

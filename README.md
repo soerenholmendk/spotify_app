@@ -23,6 +23,13 @@ third-party libraries.
 - **Merge**: tick two or more playlists to combine them into a new one, optionally without duplicates
 - Play a playlist, or start it at a given track
 
+**Artists tab**
+- Search for an artist by name. If several artists match, pick the right one
+- Shows the discography as large covers, sorted by release date from oldest to newest
+- Choose which types to show: Albums (default), Singles & EPs, Compilations, Appears on
+- "Hide duplicate editions" hides re-listings of the same album and year
+- Click a cover to play the album, or click its title to open it in Spotify
+
 ## Setup (one time)
 
 ### 1. Create a Spotify app
@@ -67,6 +74,7 @@ The page uses ES modules, so open it through a web server and not as a `file://`
 | `js/api.js` | Web API calls: auth header, refresh on 401, backoff on 429 (respects `Retry-After`), readable error messages |
 | `js/player.js` | Now Playing tab |
 | `js/playlists.js` | Playlists tab |
+| `js/artists.js` | Artists tab |
 | `js/ui.js` | Helpers (DOM building, dialogs, toasts, progress overlay) |
 | `js/app.js` | Start-up, login screen, tab switching |
 
@@ -76,7 +84,7 @@ The page uses ES modules, so open it through a web server and not as a `file://`
 
 **Endpoints used:** `GET /me`, `GET|PUT /me/player`, `/me/player/devices`, `/play`,
 `/pause`, `/next`, `/previous`, `/seek`, `/volume`, `/shuffle`, `/repeat`,
-`GET|POST /me/playlists`, `GET /playlists/{id}`, `GET|POST|PUT|DELETE /playlists/{id}/items`.
+`GET|POST /me/playlists`, `GET /playlists/{id}`, `GET /search`, `GET /artists/{id}/albums`, `GET|POST|PUT|DELETE /playlists/{id}/items`.
 The app uses none of the deprecated endpoints or fields: it calls `/items`, not `/tracks`,
 and reads a playlist row's `item`, not `track`.
 

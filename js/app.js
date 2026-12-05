@@ -7,6 +7,7 @@ import { api } from './api.js';
 import { $, $$, toast, pickImage, errorMessage } from './ui.js';
 import { initPlayer, setPlayerTabActive, stopPlayer } from './player.js';
 import { initPlaylists, showPlaylistsTab } from './playlists.js';
+import { initArtists, showArtistsTab } from './artists.js';
 
 let appStarted = false;
 
@@ -118,6 +119,7 @@ async function startApp() {
     appStarted = true;
     initPlayer();
     initPlaylists(me);
+    initArtists();
     $$('.tab').forEach((btn) => btn.addEventListener('click', () => { location.hash = btn.dataset.tab; }));
     window.addEventListener('hashchange', showTab);
   }
@@ -127,7 +129,7 @@ async function startApp() {
 }
 
 function showTab() {
-  const tab = location.hash === '#playlists' ? 'playlists' : 'player';
+  const tab = ['#playlists', '#artists'].includes(location.hash) ? location.hash.slice(1) : 'player';
   for (const btn of $$('.tab')) {
     const active = btn.dataset.tab === tab;
     btn.classList.toggle('active', active);
@@ -135,8 +137,11 @@ function showTab() {
   }
   $('#tab-player').hidden = tab !== 'player';
   $('#tab-playlists').hidden = tab !== 'playlists';
+  $('#tab-artists').hidden = tab !== 'artists';
+  document.body.classList.toggle('wide', tab === 'artists');
   setPlayerTabActive(tab === 'player');
   if (tab === 'playlists') showPlaylistsTab();
+  if (tab === 'artists') showArtistsTab();
 }
 
 main();
