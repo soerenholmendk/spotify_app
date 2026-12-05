@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: https:; connect-src https://api.spotify.com https://accounts.spotify.com; object-src 'none'; base-uri 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>Spotify Remote &amp; Playlist Manager</title>
+  <link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+  <!-- ============ Setup / login ============ -->
+  <section id="view-setup" class="center-view" hidden>
+    <div class="card narrow">
+      <h1>Remote &amp; Playlist Manager</h1>
+      <p class="muted">A personal interface for your Spotify account.</p>
+
+      <div id="setup-client" hidden>
+        <h2>1. Connect your Spotify app</h2>
+        <p>Paste the <strong>Client ID</strong> of your app from the
+          <a href="https://developer.spotify.com/dashboard" target="_blank" rel="noopener">Spotify Developer Dashboard</a>.
+          The Client Secret is not needed – never paste it here.</p>
+        <label class="field" for="client-id-input">Client ID</label>
+        <input id="client-id-input" type="text" autocomplete="off" spellcheck="false" placeholder="e.g. 1a2b3c4d…">
+        <button id="client-id-save" class="btn btn-primary">Save</button>
+      </div>
+
+      <div id="setup-login" hidden>
+        <p>This redirect URI must be added to your app in the Dashboard (exactly as shown):</p>
+        <div class="copy-row"><code id="redirect-uri"></code><button id="copy-redirect" class="btn btn-small">Copy</button></div>
+        <p id="redirect-problem" class="error-text" hidden></p>
+        <button id="login-btn" class="btn btn-primary btn-large">Log in with Spotify</button>
+        <p class="muted small">Playback control needs Spotify Premium. In Development Mode, your Spotify account must be added under <em>User Management</em> in the Dashboard.</p>
+        <button id="change-client" class="link-btn small">Use a different Client ID</button>
+      </div>
+      <p id="setup-error" class="error-text" hidden></p>
+    </div>
+  </section>
+
+  <!-- ============ Main app ============ -->
+  <div id="view-app" hidden>
+    <header class="topbar">
+      <nav class="tabs" role="tablist">
+        <button class="tab" role="tab" data-tab="player" id="tabbtn-player">Now Playing</button>
+        <button class="tab" role="tab" data-tab="playlists" id="tabbtn-playlists">Playlists</button>
+      </nav>
+      <div class="user">
+        <img id="user-img" class="avatar" alt="" hidden>
+        <span id="user-name"></span>
+        <button id="logout-btn" class="btn btn-small">Log out</button>
+      </div>
+    </header>
+
+    <main>
+      <!-- ---------- Now Playing ---------- -->
+      <section id="tab-player" class="tab-panel" role="tabpanel" hidden>
+        <div id="np-empty" class="np-empty" hidden>
+          <h2>Nothing is playing</h2>
+          <p class="muted">Pick a device to continue playback there. If your device isn't listed, open Spotify on it first.</p>
+          <ul id="np-device-list" class="device-list"></ul>
+          <button id="np-devices-refresh" class="btn">Refresh devices</button>
+        </div>
+
+        <div id="np-main" class="np" hidden>
+          <a id="np-art-link" class="np-art" target="_blank" rel="noopener" title="Open in Spotify">
+            <img id="np-art" alt="Cover art">
+          </a>
+          <div class="np-info">
+            <div id="np-context" class="muted small"></div>
+            <h2 id="np-title"></h2>
+            <div id="np-artist" class="np-artist"></div>
+            <div id="np-album" class="muted"></div>
+            <a id="np-open" class="open-spotify" target="_blank" rel="noopener">Open in Spotify ↗</a>
+          </div>
+
+          <div class="np-progress">
+            <span id="np-pos" class="time">0:00</span>
+            <input id="np-seek" type="range" min="0" max="1000" value="0" aria-label="Seek">
+            <span id="np-dur" class="time">0:00</span>
+          </div>
+
+          <div class="np-controls">
+            <button id="np-shuffle" class="icon-btn toggle" title="Shuffle" aria-label="Shuffle">
+              <svg viewBox="0 0 24 24" class="stroke"><path d="M3 7h4l10 10h4M3 17h4l10-10h4M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>
+            </button>
+            <button id="np-prev" class="icon-btn" title="Previous (←)" aria-label="Previous">
+              <svg viewBox="0 0 24 24"><path d="M18 6v12l-8.5-6zM6 6h2v12H6z"/></svg>
+            </button>
+            <button id="np-play" class="icon-btn big" title="Play / pause (Space)" aria-label="Play or pause">
+              <svg viewBox="0 0 24 24" class="i-play"><path d="M8 5v14l11-7z"/></svg>
+              <svg viewBox="0 0 24 24" class="i-pause"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+            </button>
+            <button id="np-next" class="icon-btn" title="Next (→)" aria-label="Next">
+              <svg viewBox="0 0 24 24"><path d="M6 6v12l8.5-6zM16 6h2v12h-2z"/></svg>
+            </button>
+            <button id="np-repeat" class="icon-btn toggle" title="Repeat" aria-label="Repeat">
+              <svg viewBox="0 0 24 24" class="stroke"><path d="M4 11V9a2 2 0 0 1 2-2h13M16 4l3 3-3 3M20 13v2a2 2 0 0 1-2 2H5M8 20l-3-3 3-3"/></svg>
+              <span id="np-repeat-one" class="badge-one" hidden>1</span>
+            </button>
+          </div>
+
+          <div class="np-bottom">
+            <div class="volume">
+              <svg viewBox="0 0 24 24" class="vol-icon"><path d="M4 9v6h4l5 4V5L8 9z"/></svg>
+              <input id="np-volume" type="range" min="0" max="100" value="50" aria-label="Volume">
+              <span id="np-volume-val" class="small muted"></span>
+            </div>
+            <div class="device">
+              <label for="np-device" class="small muted">Playing on</label>
+              <select id="np-device" aria-label="Device"></select>
+            </div>
+            <button id="np-fullscreen" class="icon-btn" title="Full screen" aria-label="Full screen">
+              <svg viewBox="0 0 24 24" class="stroke"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- ---------- Playlists ---------- -->
+      <section id="tab-playlists" class="tab-panel" role="tabpanel" hidden>
+        <div id="pl-list-view">
+          <div class="toolbar">
+            <input id="pl-filter" type="search" placeholder="Filter playlists…" aria-label="Filter playlists">
+            <label class="check"><input id="pl-mine" type="checkbox" checked> Only playlists I can edit</label>
+            <span class="spacer"></span>
+            <button id="pl-merge" class="btn" disabled>Merge selected…</button>
+            <button id="pl-new" class="btn">New playlist…</button>
+            <button id="pl-reload" class="btn" title="Reload">Reload</button>
+          </div>
+          <p id="pl-summary" class="muted small"></p>
+          <div id="pl-list" class="pl-list"></div>
+        </div>
+
+        <div id="pl-detail-view" hidden>
+          <div class="toolbar">
+            <button id="pd-back" class="btn">← All playlists</button>
+            <span class="spacer"></span>
+            <button id="pd-reload" class="btn">Reload</button>
+          </div>
+          <div class="pd-header">
+            <img id="pd-img" class="pd-img" alt="">
+            <div>
+              <h2 id="pd-name"></h2>
+              <div id="pd-meta" class="muted small"></div>
+              <div class="pd-actions">
+                <button id="pd-play" class="btn btn-primary">▶ Play</button>
+                <a id="pd-open" class="btn" target="_blank" rel="noopener">Open in Spotify ↗</a>
+              </div>
+            </div>
+          </div>
+
+          <div class="toolbar">
+            <input id="pd-filter" type="search" placeholder="Filter tracks…" aria-label="Filter tracks">
+            <button id="pd-dupes" class="btn toggle-btn">Find duplicates</button>
+            <label class="small muted" for="pd-sort">Sort</label>
+            <select id="pd-sort">
+              <option value="pos">Playlist order</option>
+              <option value="name">Title</option>
+              <option value="artists">Artist</option>
+              <option value="album">Album</option>
+              <option value="added">Date added</option>
+              <option value="duration">Duration</option>
+            </select>
+            <button id="pd-sortdir" class="btn btn-small" title="Ascending / descending">↑</button>
+            <span class="spacer"></span>
+            <button id="pd-apply-order" class="btn" disabled title="Reorder this playlist to match the current sort">Apply order</button>
+            <button id="pd-save-copy" class="btn" title="Save the current order as a new playlist">Save as new…</button>
+          </div>
+          <p id="pd-dupe-info" class="info-text" hidden></p>
+
+          <div id="pd-selbar" class="selbar" hidden>
+            <span id="pd-selcount"></span>
+            <button id="pd-remove" class="btn btn-danger">Remove</button>
+            <button id="pd-copy" class="btn">Copy to…</button>
+            <button id="pd-move" class="btn">Move to…</button>
+            <button id="pd-clear" class="btn">Clear selection</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="tracks">
+              <thead>
+                <tr>
+                  <th class="c-check"><input id="pd-selall" type="checkbox" aria-label="Select all visible"></th>
+                  <th class="c-num">#</th>
+                  <th>Title</th>
+                  <th class="c-album">Album</th>
+                  <th class="c-added">Added</th>
+                  <th class="c-dur">⏱</th>
+                </tr>
+              </thead>
+              <tbody id="pd-rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- mini player shown on the Playlists tab -->
+    <div id="mini" class="mini" hidden>
+      <img id="mini-art" alt="">
+      <div class="mini-text"><div id="mini-title"></div><div id="mini-artist" class="muted small"></div></div>
+      <button id="mini-play" class="icon-btn" aria-label="Play or pause">
+        <svg viewBox="0 0 24 24" class="i-play"><path d="M8 5v14l11-7z"/></svg>
+        <svg viewBox="0 0 24 24" class="i-pause"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>
+      </button>
+      <button id="mini-next" class="icon-btn" aria-label="Next">
+        <svg viewBox="0 0 24 24"><path d="M6 6v12l8.5-6zM16 6h2v12h-2z"/></svg>
+      </button>
+    </div>
+
+    <footer class="attribution">
+      Music data, artwork and playback by Spotify. Every track, album and playlist links back to Spotify.
+      This app is not affiliated with or endorsed by Spotify.
+    </footer>
+  </div>
+
+  <div id="toasts" class="toasts" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
